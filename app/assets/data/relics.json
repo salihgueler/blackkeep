@@ -1,0 +1,13 @@
+{
+  "version": "1.0.0",
+  "relics": [
+    {"id": "lanternOfTrueNames", "name": "LANTERN OF TRUE NAMES", "effect": "trueNames", "lore": "Reveals the hidden name and slows every marked foe."},
+    {"id": "crownOfCinders", "name": "CROWN OF CINDERS", "effect": "cinders", "lore": "Extends every strike with dangerous fire."},
+    {"id": "saintOrrasChain", "name": "SAINT ORRA'S CHAIN", "effect": "sharedFate", "lore": "Binds the heroes so the stronger bears the weaker's pain."},
+    {"id": "hourglassFang", "name": "HOURGLASS FANG", "effect": "hourglass", "lore": "Steals a breath of time whenever an objective falls."},
+    {"id": "unstruckBell", "name": "THE UNSTRUCK BELL", "effect": "silence", "lore": "Silences the next Bellmind reinforcement answer."},
+    {"id": "gravediggersPromise", "name": "GRAVEDIGGER'S PROMISE", "effect": "gravedigger", "lore": "Returns the first fallen foe once, without creating score."},
+    {"id": "mirrorBuckler", "name": "MIRROR BUCKLER", "effect": "mirror", "lore": "Turns aside the first wound after every bell."},
+    {"id": "mapOfDoors", "name": "MAP OF DOORS", "effect": "shortcut", "lore": "Reveals a shortcut through the next enemy formation."}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "blackkeep-workspace",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Development tooling for The Last Bell of Blackkeep.",
+  "devDependencies": {
+    "impeccable": "4.0.1"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "name": "backend",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "blocksTemplate": "backend",
+  "blocksTemplateDescription": "Backend-only — Blocks API + CDK, no frontend (bring your own client)",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "workspaces": [
+    "aws-blocks"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "spec": "blocks-generate-spec",
+    "dev": "tsx watch aws-blocks/scripts/server.ts",
+    "sandbox": "tsx aws-blocks/scripts/sandbox.ts",
+    "sandbox:destroy": "tsx -C cdk aws-blocks/scripts/sandbox-destroy.ts",
+    "sandbox:console": "tsx aws-blocks/scripts/console.ts",
+    "cleanup": "tsx aws-blocks/scripts/cleanup.ts",
+    "deploy": "tsx aws-blocks/scripts/deploy.ts",
+    "secret": "tsx aws-blocks/scripts/secret.ts",
+    "typegen": "tsx aws-blocks/scripts/typegen.ts",
+    "destroy": "tsx aws-blocks/scripts/destroy.ts",
+    "vendorize": "blocks-vendorize"
+  },
+  "dependencies": {
+    "@aws-blocks/blocks": "0.4.0",
+    "@aws-blocks/hosting": "0.2.0",
+    "zod": "4.5.4"
+  },
+  "devDependencies": {
+    "@types/node": "20.19.43",
+    "aws-cdk-lib": "2.268.0",
+    "constructs": "10.8.1",
+    "esbuild": "0.28.1",
+    "tsx": "4.23.13",
+    "typescript": "5.9.3"
+  },
+  "blocksTemplateVersion": "0.1.0"
+}

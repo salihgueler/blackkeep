@@ -1,0 +1,37 @@
+{
+  "version": "0.2.0",
+  "valorRanks": [
+    {"id": "steady", "label": "STEADY", "threshold": 0, "multiplier": 1.0},
+    {"id": "brave", "label": "BRAVE", "threshold": 2, "multiplier": 1.25},
+    {"id": "heroic", "label": "HEROIC", "threshold": 4, "multiplier": 1.5},
+    {"id": "legendary", "label": "LEGENDARY", "threshold": 6, "multiplier": 2.0},
+    {"id": "champion", "label": "BLACKKEEP'S CHAMPION", "threshold": 8, "multiplier": 3.0}
+  ],
+  "events": {
+    "roomDiscovered": {"category": "exploration", "baseValue": 75, "valorEligible": true},
+    "secretRouteRevealed": {"category": "exploration", "baseValue": 125, "valorEligible": true},
+    "goblinDefeated": {"category": "combat", "baseValue": 20, "valorEligible": true},
+    "courtyardCleared": {"category": "objective", "baseValue": 150, "valorEligible": true},
+    "fireContained": {"category": "counterplay", "baseValue": 250, "valorEligible": true},
+    "survivorRescued": {"category": "rescue", "baseValue": 350, "valorEligible": true},
+    "relicRecovered": {"category": "objective", "baseValue": 450, "valorEligible": true},
+    "wardRelit": {"category": "defense", "baseValue": 600, "valorEligible": true},
+    "breachSealed": {"category": "repair", "baseValue": 750, "valorEligible": true},
+    "dilemmaCompleted": {"category": "objective", "baseValue": 800, "valorEligible": true},
+    "barricadeBuilt": {"category": "defense", "baseValue": 50, "valorEligible": true},
+    "bossDefeated": {"category": "combat", "baseValue": 3000, "valorEligible": true},
+    "partnerRevived": {"category": "rescue", "baseValue": 150, "valorEligible": true},
+    "lethalDamagePrevented": {"category": "protection", "baseValue": 200, "valorEligible": true},
+    "combinedSpellReaction": {"category": "counterplay", "baseValue": 100, "valorEligible": true},
+    "jointSurvivorCarry": {"category": "rescue", "baseValue": 75, "valorEligible": true},
+    "eliteInterrupted": {"category": "counterplay", "baseValue": 125, "valorEligible": true},
+    "pairedRitual": {"category": "objective", "baseValue": 200, "valorEligible": true},
+    "gatePreserved": {"category": "defense", "baseValue": 1000, "valorEligible": false, "preservation": true},
+    "heroDown": {"category": "protection", "baseValue": -300, "valorEligible": false},
+    "survivorKilled": {"category": "rescue", "baseValue": -250, "valorEligible": false},
+    "wardDestroyed": {"category": "defense", "baseValue": -750, "valorEligible": false},
+    "gateDestroyed": {"category": "defense", "baseValue": -1000, "valorEligible": false},
+    "bellAdvancedSecond": {"category": "counterplay", "baseValue": -100, "valorEligible": false},
+    "objectiveAbandoned": {"category": "objective", "baseValue": -150, "valorEligible": false}
+  }
+}

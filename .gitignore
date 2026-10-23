@@ -1,0 +1,28 @@
+# Dependencies and build output
+node_modules/
+dist/
+build/
+out/
+.next/
+cdk.out/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Local state and tooling
+.bb-data/
+.playwright-mcp/
+.vite/
+*.log
+.DS_Store
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key

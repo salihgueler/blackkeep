@@ -1,0 +1,26 @@
+name: blackkeep
+description: "The Last Bell of Blackkeep — a two-hero medieval fantasy action roguelite."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: '>=3.13.1 <4.0.0'
+
+dependencies:
+  flame: 1.38.2
+  flame_audio: 2.12.2
+  flutter:
+    sdk: flutter
+  http: 1.6.0
+  shared_preferences: 2.5.5
+
+dev_dependencies:
+  flutter_lints: 6.0.0
+  image: 4.9.2
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/data/relics.json
+    - assets/data/score_rules.json
+    - assets/images/verdant/
