@@ -26,8 +26,8 @@
     "vendorize": "blocks-vendorize"
   },
   "dependencies": {
-    "@aws-blocks/blocks": "0.4.0",
-    "@aws-blocks/hosting": "0.2.0",
+    "@aws-blocks/blocks": "0.9.0",
+    "@aws-blocks/hosting": "0.5.0",
     "zod": "4.5.4"
   },
   "devDependencies": {

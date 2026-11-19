@@ -1,6 +1,6 @@
 import * as cdk from 'aws-cdk-lib';
 
-import { BlocksStack, BlocksPresets } from '@aws-blocks/blocks/cdk';
+import { BlocksStack, BlocksPresets, registerConfig } from '@aws-blocks/blocks/cdk';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { getStackName } from '@aws-blocks/blocks/scripts';
@@ -22,4 +22,7 @@ export const blocksStack = await BlocksStack.create(app, stackName, {
 if (sandboxMode) {
   // Tell the runtime that cookies need cross-domain attributes (frontend on
   // localhost, API on API Gateway — different registrable domains).
-  blocksStack.handler.addEnvironment('BLOCKS_SANDBOX', 'true');}
+  // registerConfig replaces the removed `blocksStack.handler.addEnvironment`;
+  // it is loaded into process.env on every compute before index.ts is imported.
+  registerConfig(blocksStack, 'BLOCKS_SANDBOX', 'true');
+}
