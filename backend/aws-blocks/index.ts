@@ -144,7 +144,8 @@ const jesterStrategyAgent = new Agent(scope, "jester-strategy", {
       inferenceConfig: { temperature: 0.2, topP: 0.8, maxTokens: 256 },
     },
   },
-  structuredOutput: jesterPlanSchema,
+  // Output is validated by parseJesterPlan() against jesterPlanSchema;
+  // AgentConfig has no structured-output option.
   systemPrompt: [
     "You advise the Jester companion in The Last Bell of Blackkeep.",
     "Return exactly one compact JSON object matching the requested plan schema.",
