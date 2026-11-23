@@ -2,18 +2,31 @@ import { createHash, randomUUID } from "node:crypto";
 import {
   Agent,
   ApiNamespace,
-  AuthBasic,
+  Auth,
   BedrockModels,
-  DistributedTable,
+  KVStore,
   Scope,
-} from "@aws-blocks/blocks";
+} from "aws-cdk-blocks";
 import { z } from "zod";
 
 import scoreRulesData from "./data/score_rules.json";
 
 const scope = new Scope("blackkeep");
-const auth = new AuthBasic(scope, "auth", {
-  passwordPolicy: { minLength: 8 },
+// Migrated from AuthBasic (same id "auth"). AuthBasic has no migration path:
+// existing users must sign up again after the first deploy of this block (see
+// MIGRATION.md, "AuthBasic", to export them first). Sign-up now confirms the
+// email address with an emailed code; Cognito's default sender caps at 50
+// emails/day, so add `email: { fromAddress }` (a verified SES identity) before
+// launch. The password policy keeps AuthBasic's rules (8+ characters, no
+// required character classes) and sessions keep the 24-hour lifetime.
+// Deploy this configuration unchanged first, then commit cdk-blocks/baselines/.
+const auth = new Auth(scope, "auth", {
+  emailPassword: {
+    passwordPolicy: { minLength: 8, requireUppercase: false, requireLowercase: false, requireDigits: false, requireSymbols: false },
+  },
+  session: {
+    ttlSeconds: 86_400,
+  },
 });
 
 const controlModeSchema = z.enum(["friendTeam", "jesterTeam"]);
@@ -123,12 +136,12 @@ const leaderboardSchema = z.object({
   submittedAt: z.string(),
 });
 
-const runs = new DistributedTable(scope, "ranked-runs", {
+const runs = new KVStore(scope, "ranked-runs", {
   schema: runSchema,
   key: { partitionKey: "runId" },
 });
 
-const leaderboard = new DistributedTable(scope, "leaderboard", {
+const leaderboard = new KVStore(scope, "leaderboard", {
   schema: leaderboardSchema,
   key: { partitionKey: "boardKey", sortKey: "rankSortKey" },
 });
@@ -433,7 +446,7 @@ export const api = new ApiNamespace(scope, "api", (context) => ({
       validateName(name, "memberName", 16),
     ) as [string, string];
     if (input.controlMode === "jesterTeam") memberNames[1] = "Jester";
-    await runs.put({
+    await runs.put({ runId }, {
       runId,
       userId: user.username,
       challengeId: input.challengeId,
@@ -474,7 +487,7 @@ export const api = new ApiNamespace(scope, "api", (context) => ({
       .parse(input.finalTick);
     const score = recomputeScore(events, finalTick);
     const submittedAt = new Date().toISOString();
-    await runs.put({
+    await runs.put({ runId: run.runId }, {
       ...run,
       submittedAt,
       status: "verified",
@@ -483,9 +496,10 @@ export const api = new ApiNamespace(scope, "api", (context) => ({
     });
     const boardKey = `${run.challengeId}:${run.controlMode}`;
     const invertedScore = (999999999 - score).toString().padStart(9, "0");
-    await leaderboard.put({
+    const rankSortKey = `${invertedScore}:${submittedAt}:${run.runId}`;
+    await leaderboard.put({ boardKey, rankSortKey }, {
       boardKey,
-      rankSortKey: `${invertedScore}:${submittedAt}:${run.runId}`,
+      rankSortKey,
       runId: run.runId,
       userId: run.userId,
       teamName: run.teamName,
@@ -503,11 +517,12 @@ export const api = new ApiNamespace(scope, "api", (context) => ({
     controlMode: "friendTeam" | "jesterTeam",
   ) {
     const boardKey = `${challengeId}:${controlMode}`;
-    return await Array.fromAsync(
+    const entries = await Array.fromAsync(
       leaderboard.query({
         where: { boardKey: { equals: boardKey } },
         limit: 100,
       }),
     );
+    return entries.map(({ value }) => value);
   },
 }));

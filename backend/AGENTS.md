@@ -2,14 +2,14 @@
 
 ## Quick Reference
 
-- **Backend:** `aws-blocks/index.ts` — APIs, auth, data models
-- **Frontend:** `src/` — imports backend APIs via `import { api } from 'aws-blocks'`
+- **Backend:** `cdk-blocks/index.ts` — APIs, auth, data models
+- **Frontend:** `src/` — imports backend APIs via `import { api } from 'cdk-blocks'`
 - **Tests:** `test/e2e.test.ts` — run with `npm run test:e2e`
-- **AWS Blocks docs** ship inside the `@aws-blocks/blocks` package. Find the docs folder once: `node -p "require('path').dirname(require.resolve('@aws-blocks/blocks/docs/README.md'))"` (fallback: `node_modules/@aws-blocks/blocks/docs`). Read everything relative to it: `README.md` (dev guide + catalog + decision tree — start here), then `<block>/README.md`, plus `<block>/API.md` and `<block>/DESIGN.md` where present.
+- **AWS CDK Blocks docs** ship inside the `aws-cdk-blocks` package: `npm run docs`, `npm run docs:api <Block>`, `npm run docs:search <text>`, or read `node_modules/aws-cdk-blocks/docs/`. Read everything relative to it: `README.md` (dev guide + catalog + decision tree — start here), then `<block>/README.md`, plus `<block>/API.md` and `<block>/DESIGN.md` where present.
 
 ## Workflow
 
-1. Make changes to backend (`aws-blocks/index.ts`) or frontend (`src/`)
+1. Make changes to backend (`cdk-blocks/index.ts`) or frontend (`src/`)
 2. Test with `npm run test:e2e` — starts a dev server automatically if one isn't running
 3. For faster iteration: run `npm run dev &` in the background, then run `npm run test:e2e` repeatedly (reuses the running server)
 4. Do NOT use curl/fetch against the API unless troubleshooting connectivity

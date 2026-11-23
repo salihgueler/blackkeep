@@ -837,8 +837,11 @@ class TeamSealedScreen extends StatefulWidget {
 class _TeamSealedScreenState extends State<TeamSealedScreen> {
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _codeController = TextEditingController();
   bool _working = false;
   bool _authenticated = false;
+  bool _awaitingCode = false;
   DailyChallenge? _challenge;
   String? _status;
   bool _statusIsError = false;
@@ -847,12 +850,15 @@ class _TeamSealedScreenState extends State<TeamSealedScreen> {
   void dispose() {
     _usernameController.dispose();
     _passwordController.dispose();
+    _emailController.dispose();
+    _codeController.dispose();
     super.dispose();
   }
 
   Future<void> _authenticate({required bool create}) async {
     final username = _usernameController.text.trim();
     final password = _passwordController.text;
+    final email = _emailController.text.trim();
     if (username.length < 2 || password.length < 8) {
       setState(() {
         _status =
@@ -861,21 +867,82 @@ class _TeamSealedScreenState extends State<TeamSealedScreen> {
       });
       return;
     }
+    if (create && !email.contains('@')) {
+      setState(() {
+        _status = 'Enter an email address to receive your verification code.';
+        _statusIsError = true;
+      });
+      return;
+    }
+    await _runAuthStep(
+      create ? 'INSCRIBING YOUR ACCOUNT…' : 'VERIFYING YOUR SEAL…',
+      () async {
+        if (create) {
+          final outcome = await widget.backendService.signUp(
+            username,
+            email,
+            password,
+          );
+          return outcome == AuthOutcome.signedIn;
+        }
+        await widget.backendService.signIn(username, password);
+        return true;
+      },
+    );
+  }
+
+  Future<void> _confirmCode() async {
+    final username = _usernameController.text.trim();
+    final code = _codeController.text.trim();
+    if (code.isEmpty) {
+      setState(() {
+        _status = 'Enter the verification code from your email.';
+        _statusIsError = true;
+      });
+      return;
+    }
+    await _runAuthStep('CONFIRMING YOUR SEAL…', () async {
+      await widget.backendService.confirmSignUp(username, code);
+      return true;
+    });
+  }
+
+  Future<void> _resendCode() async {
+    final username = _usernameController.text.trim();
+    await _runAuthStep('SENDING A NEW CODE…', () async {
+      await widget.backendService.resendSignUpCode(username);
+      return false;
+    });
+  }
+
+  /// Runs one auth call. [step] returns true once the user is signed in;
+  /// false means a verification code is still needed.
+  Future<void> _runAuthStep(
+    String workingStatus,
+    Future<bool> Function() step,
+  ) async {
     setState(() {
       _working = true;
-      _status = create ? 'INSCRIBING YOUR ACCOUNT…' : 'VERIFYING YOUR SEAL…';
+      _status = workingStatus;
       _statusIsError = false;
     });
     try {
-      if (create) {
-        await widget.backendService.signUp(username, password);
-      } else {
-        await widget.backendService.signIn(username, password);
+      final signedIn = await step();
+      if (!signedIn) {
+        if (!mounted) return;
+        setState(() {
+          _awaitingCode = true;
+          _status =
+              'A verification code was sent to your email. Enter it below.';
+          _statusIsError = false;
+        });
+        return;
       }
       final challenge = await widget.backendService.getDailyChallenge();
       if (!mounted) return;
       setState(() {
         _authenticated = true;
+        _awaitingCode = false;
         _challenge = challenge;
         _status = 'RANKED SEAL READY · DAILY ${challenge.date}';
         _statusIsError = false;
@@ -883,6 +950,7 @@ class _TeamSealedScreenState extends State<TeamSealedScreen> {
     } on BackendRpcException catch (error) {
       if (!mounted) return;
       setState(() {
+        if (error.name == 'UserNotConfirmedException') _awaitingCode = true;
         _status = '${error.message}. Check the account details and try again.';
         _statusIsError = true;
       });
@@ -992,10 +1060,15 @@ class _TeamSealedScreenState extends State<TeamSealedScreen> {
                       working: _working,
                       usernameController: _usernameController,
                       passwordController: _passwordController,
+                      emailController: _emailController,
+                      codeController: _codeController,
+                      awaitingCode: _awaitingCode,
                       status: _status,
                       statusIsError: _statusIsError,
                       onSignIn: () => _authenticate(create: false),
                       onCreate: () => _authenticate(create: true),
+                      onConfirmCode: _confirmCode,
+                      onResendCode: _resendCode,
                     ),
                     const SizedBox(height: 24),
                     Text(
@@ -1065,10 +1138,15 @@ class _RankedSealPanel extends StatelessWidget {
     required this.working,
     required this.usernameController,
     required this.passwordController,
+    required this.emailController,
+    required this.codeController,
+    required this.awaitingCode,
     required this.status,
     required this.statusIsError,
     required this.onSignIn,
     required this.onCreate,
+    required this.onConfirmCode,
+    required this.onResendCode,
   });
 
   final bool configured;
@@ -1076,10 +1154,15 @@ class _RankedSealPanel extends StatelessWidget {
   final bool working;
   final TextEditingController usernameController;
   final TextEditingController passwordController;
+  final TextEditingController emailController;
+  final TextEditingController codeController;
+  final bool awaitingCode;
   final String? status;
   final bool statusIsError;
   final VoidCallback onSignIn;
   final VoidCallback onCreate;
+  final VoidCallback onConfirmCode;
+  final VoidCallback onResendCode;
 
   @override
   Widget build(BuildContext context) {
@@ -1143,22 +1226,58 @@ class _RankedSealPanel extends StatelessWidget {
                       onSubmitted: (_) => onSignIn(),
                       decoration: const InputDecoration(labelText: 'PASSWORD'),
                     ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: emailController,
+                      enabled: !working,
+                      keyboardType: TextInputType.emailAddress,
+                      autocorrect: false,
+                      autofillHints: const <String>[AutofillHints.email],
+                      decoration: const InputDecoration(
+                        labelText: 'EMAIL (NEW ACCOUNTS)',
+                      ),
+                    ),
                   ],
                 ),
               ),
+              if (awaitingCode) ...[
+                const SizedBox(height: 10),
+                TextField(
+                  controller: codeController,
+                  enabled: !working,
+                  keyboardType: TextInputType.number,
+                  autocorrect: false,
+                  autofillHints: const <String>[AutofillHints.oneTimeCode],
+                  onSubmitted: (_) => onConfirmCode(),
+                  decoration: const InputDecoration(
+                    labelText: 'VERIFICATION CODE',
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
               Wrap(
                 spacing: 10,
                 runSpacing: 10,
                 children: [
-                  FilledButton(
-                    onPressed: working ? null : onSignIn,
-                    child: const Text('SIGN IN'),
-                  ),
-                  OutlinedButton(
-                    onPressed: working ? null : onCreate,
-                    child: const Text('CREATE ACCOUNT'),
-                  ),
+                  if (awaitingCode) ...[
+                    FilledButton(
+                      onPressed: working ? null : onConfirmCode,
+                      child: const Text('CONFIRM CODE'),
+                    ),
+                    OutlinedButton(
+                      onPressed: working ? null : onResendCode,
+                      child: const Text('RESEND CODE'),
+                    ),
+                  ] else ...[
+                    FilledButton(
+                      onPressed: working ? null : onSignIn,
+                      child: const Text('SIGN IN'),
+                    ),
+                    OutlinedButton(
+                      onPressed: working ? null : onCreate,
+                      child: const Text('CREATE ACCOUNT'),
+                    ),
+                  ],
                 ],
               ),
             ],

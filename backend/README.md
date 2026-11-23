@@ -6,13 +6,13 @@ Backend-only TypeScript API with AWS Blocks — no frontend included.
 
 ## For Coding Agents
 
-**CRITICAL: Always read documentation from `node_modules/@aws-blocks/blocks/README.md` to understand the Building Block system and available APIs.**
+**CRITICAL: Always read documentation from `node_modules/aws-cdk-blocks/README.md` to understand the Building Block system and available APIs.**
 
 **After making code changes, always run `npm run typecheck` to verify TypeScript types are correct.**
 
 ## Documentation Location
 
-**All Blocks documentation is in `node_modules/@aws-blocks/blocks/README.md`:**
+**All Blocks documentation is in `node_modules/aws-cdk-blocks/README.md`:**
 
 The Blocks package handles infrastructure, backend logic, APIs, storage, authentication, and more through Building Blocks. Read the README to discover available Building Blocks and their usage.
 
@@ -41,8 +41,8 @@ npm run test:e2e    # Run end-to-end tests against dev server
 ### RPC endpoint (local dev)
 
 ```bash
-# The dev server's RPC endpoint is JSON-RPC 2.0 at POST /aws-blocks/api:
-curl -X POST http://localhost:3001/aws-blocks/api \
+# The dev server's RPC endpoint is JSON-RPC 2.0 at POST /cdk-blocks/api (/aws-blocks/api still works as an alias):
+curl -X POST http://localhost:3001/cdk-blocks/api \
   -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","method":"api.greet","params":["World"],"id":1}'
 # method = "<namespace>.<methodName>" (namespace = first arg of ApiNamespace); params = positional array.
@@ -51,16 +51,16 @@ curl -X POST http://localhost:3001/aws-blocks/api \
 
 ## Architecture
 
-- **Backend:** `aws-blocks/index.ts` — Define APIs and Building Blocks
+- **Backend:** `cdk-blocks/index.ts` — Define APIs and Building Blocks
 - **Infrastructure:** Inferred from code, works locally and on AWS
 
-**Read `node_modules/@aws-blocks/blocks/README.md` for complete documentation.**
+**Read `node_modules/aws-cdk-blocks/README.md` for complete documentation.**
 
 ## Stack naming
 
-Your CloudFormation stack names are derived from the `stackId` in `.blocks/config.json` — generated at scaffold time from your project name plus a random suffix (e.g., `my-app-a3x9kf`). Production deploys as `<stackId>-prod` and sandbox as `<stackId>-<username>-<random>`, where the sandbox identifier is per-machine and stored in `.blocks-sandbox/sandbox-id.txt` (gitignored). This lets multiple developers share a testing account without colliding.
+Your CloudFormation stack names are derived from the `stackId` in `.cdk-blocks/config.json` — generated at scaffold time from your project name plus a random suffix (e.g., `my-app-a3x9kf`). Production deploys as `<stackId>-prod` and sandbox as `<stackId>-<username>-<random>`, where the sandbox identifier is per-machine and stored in `.cdk-blocks-sandbox/sandbox-id.txt` (gitignored). This lets multiple developers share a testing account without colliding.
 
-To change the stack name, edit `stackId` in `.blocks/config.json`. For dynamic naming logic, modify `aws-blocks/index.cdk.ts` directly.
+To change the stack name, edit `stackId` in `.cdk-blocks/config.json`. For dynamic naming logic, modify `cdk-blocks/index.cdk.ts` directly.
 
 ## Adding a Frontend Later
 
@@ -75,7 +75,7 @@ This template is backend-only. To add a frontend:
    {
      "scripts": {
        "build": "tsc && vite build",
-       "dev:server": "tsx watch aws-blocks/scripts/server.ts",
+       "dev:server": "cdk-blocks dev",
        "dev:client": "vite",
        "dev": "concurrently \"npm:dev:server\" \"npm:dev:client\""
      },
@@ -93,13 +93,13 @@ This template is backend-only. To add a frontend:
 
 2. **Import APIs in your frontend:**
    ```ts
-   import { api } from 'aws-blocks';
+   import { api } from 'cdk-blocks';
    const result = await api.greet('World');
    ```
 
-3. **Add Hosting to `aws-blocks/index.cdk.ts`:**
+3. **Add Hosting to `cdk-blocks/index.cdk.ts`:**
    ```ts
-   import { Hosting } from '@aws-blocks/blocks/cdk';
+   import { Hosting } from 'aws-cdk-blocks/cdk';
 
    if (!sandboxMode) {
      new Hosting(blocksStack, 'Hosting', {
@@ -111,4 +111,4 @@ This template is backend-only. To add a frontend:
    }
    ```
 
-The `aws-blocks` workspace package re-exports a type-safe client that works in both Node.js and browser environments.
+The `cdk-blocks` workspace package re-exports a type-safe client that works in both Node.js and browser environments.
