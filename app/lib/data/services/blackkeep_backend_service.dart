@@ -32,6 +32,44 @@ class BackendRpcException implements Exception {
   String toString() => name == null ? message : '$name: $message';
 }
 
+/// Where a sign-up stands after [BlackkeepBackendService.signUp].
+enum AuthOutcome { signedIn, confirmationRequired }
+
+/// The `AuthState` that `authApi.getAuthState` / `setAuthState` return.
+class _AuthState {
+  const _AuthState({
+    required this.state,
+    required this.actionNames,
+    this.error,
+    this.errorName,
+  });
+
+  factory _AuthState.fromJson(Map<String, Object?> json) {
+    final actions = json['actions'];
+    return _AuthState(
+      state: json['state']! as String,
+      actionNames: actions is List<Object?>
+          ? actions
+                .whereType<Map<Object?, Object?>>()
+                .map((action) => action['name'])
+                .whereType<String>()
+                .toList(growable: false)
+          : const <String>[],
+      error: json['error'] as String?,
+      errorName: json['errorName'] as String?,
+    );
+  }
+
+  final String state;
+  final List<String> actionNames;
+  final String? error;
+  final String? errorName;
+
+  bool get isSignedIn => state == 'signedIn';
+
+  bool hasAction(String name) => actionNames.contains(name);
+}
+
 class PublicBackendConfig {
   const PublicBackendConfig({
     required this.contentVersion,
@@ -173,30 +211,85 @@ class BlackkeepBackendService {
     );
   }
 
-  Future<void> signUp(String username, String password) async {
-    await _rpc('authApi.setAuthState', <Object?>[
-      <String, Object>{
-        'action': 'signUp',
+  /// Starts a new account. The backend emails a verification code to [email];
+  /// finish with [confirmSignUp]. Returns [AuthOutcome.signedIn] only if the
+  /// backend signed the user in without a code.
+  Future<AuthOutcome> signUp(
+    String username,
+    String email,
+    String password,
+  ) async {
+    final state = await _setAuthState(<String, Object>{
+      'action': 'signUp',
+      'username': username,
+      'email': email,
+      'password': password,
+    });
+    if (state.isSignedIn) return AuthOutcome.signedIn;
+    if (state.hasAction('confirmSignUp')) {
+      return AuthOutcome.confirmationRequired;
+    }
+    throw const BackendRpcException(message: 'Account creation did not start');
+  }
+
+  /// Confirms a sign-up with the emailed [code], then signs the user in.
+  Future<void> confirmSignUp(String username, String code) async {
+    var state = await _setAuthState(<String, Object>{
+      'action': 'confirmSignUp',
+      'username': username,
+      'code': code,
+    });
+    if (state.hasAction('autoSignIn')) {
+      state = await _setAuthState(<String, Object>{
+        'action': 'autoSignIn',
         'username': username,
-        'password': password,
-      },
-    ]);
+      });
+    }
+    if (!state.isSignedIn) {
+      throw const BackendRpcException(
+        message: 'Account confirmed. Sign in with your password',
+      );
+    }
+  }
+
+  /// Sends a new verification code for an unconfirmed account.
+  Future<void> resendSignUpCode(String username) async {
+    await _setAuthState(<String, Object>{
+      'action': 'resendSignUpCode',
+      'username': username,
+    });
   }
 
   Future<void> signIn(String username, String password) async {
-    await _rpc('authApi.setAuthState', <Object?>[
-      <String, Object>{
-        'action': 'signIn',
-        'username': username,
-        'password': password,
-      },
-    ]);
+    final state = await _setAuthState(<String, Object>{
+      'action': 'signIn',
+      'username': username,
+      'password': password,
+    });
+    if (!state.isSignedIn) {
+      throw BackendRpcException(
+        message: 'Sign-in needs another step (${state.state})',
+        name: state.errorName,
+      );
+    }
   }
 
   Future<void> signOut() async {
-    await _rpc('authApi.setAuthState', const <Object?>[
-      <String, Object>{'action': 'signOut'},
-    ]);
+    await _setAuthState(const <String, Object>{'action': 'signOut'});
+  }
+
+  /// Calls `authApi.setAuthState`. The backend reports auth failures (wrong
+  /// password, bad code, unconfirmed account) in the returned state, not as
+  /// a JSON-RPC error, so a state with `error` is rethrown here.
+  Future<_AuthState> _setAuthState(Map<String, Object> input) async {
+    final state = _AuthState.fromJson(
+      _map(await _rpc('authApi.setAuthState', <Object?>[input])),
+    );
+    final error = state.error;
+    if (error != null) {
+      throw BackendRpcException(message: error, name: state.errorName);
+    }
+    return state;
   }
 
   Future<JesterStrategyResponse> requestJesterPlan(
