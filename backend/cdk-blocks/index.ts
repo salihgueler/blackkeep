@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import {
   Agent,
+  ApiError,
   ApiNamespace,
   Auth,
   BedrockModels,
@@ -199,6 +200,27 @@ const eventCaps: Partial<Record<string, number>> = {
 
 function currentUtcDate(): string {
   return new Date().toISOString().slice(0, 10);
+}
+
+/** How long after UTC midnight yesterday's challenge can still be started. */
+const CHALLENGE_ROLLOVER_GRACE_MS = 15 * 60 * 1000;
+
+/**
+ * The daily challenge ids a ranked run may start on right now: today's, and
+ * yesterday's for a short grace window after UTC midnight so a player who
+ * fetched the challenge just before rollover is not turned away. Any other id
+ * (a future date, an old date, a made-up board) is refused, because it would
+ * open its own leaderboard.
+ */
+function startableChallengeIds(now: Date = new Date()): string[] {
+  const today = now.toISOString().slice(0, 10);
+  const ids = [`daily:${today}`];
+  const sinceMidnight = now.getTime() - Date.parse(`${today}T00:00:00.000Z`);
+  if (sinceMidnight < CHALLENGE_ROLLOVER_GRACE_MS) {
+    const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    ids.push(`daily:${yesterday}`);
+  }
+  return ids;
 }
 
 function seedForDate(date: string): number {
@@ -439,21 +461,33 @@ export const api = new ApiNamespace(scope, "api", (context) => ({
     classIds: ["warden" | "arcanist", "warden" | "arcanist"];
   }) {
     const user = await auth.requireAuth(context);
+    if (!startableChallengeIds().includes(input.challengeId)) {
+      throw new ApiError("challengeId is not today's daily challenge", 400, {
+        name: "InvalidChallengeException",
+      });
+    }
+    const controlMode = controlModeSchema.safeParse(input.controlMode);
+    const classIds = z.array(classIdSchema).length(2).safeParse(input.classIds);
+    if (!controlMode.success || !classIds.success) {
+      throw new ApiError("controlMode or classIds is not a known value", 400, {
+        name: "InvalidRunSetupException",
+      });
+    }
     const runId = randomUUID();
     const startToken = randomUUID();
     const teamName = validateName(input.teamName, "teamName", 24);
     const memberNames = input.memberNames.map((name) =>
       validateName(name, "memberName", 16),
     ) as [string, string];
-    if (input.controlMode === "jesterTeam") memberNames[1] = "Jester";
+    if (controlMode.data === "jesterTeam") memberNames[1] = "Jester";
     await runs.put({ runId }, {
       runId,
       userId: user.username,
       challengeId: input.challengeId,
-      controlMode: input.controlMode,
+      controlMode: controlMode.data,
       teamName,
       memberNames,
-      classIds: input.classIds,
+      classIds: classIds.data,
       startTokenHash: hashToken(startToken),
       startedAt: new Date().toISOString(),
       status: "started",
