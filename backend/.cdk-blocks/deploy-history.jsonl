@@ -1,0 +1,2 @@
+{"id":"63fcec81-c563-429c-a2c5-79f2ae331ff2","stage":"production","startedAt":"2026-12-01T19:36:38.026Z","gitSha":"783260899d388f7c016779ca8f01d9f2437da003","region":"eu-central-1","stackName":"backend-fd972e-prod","status":"IN_PROGRESS"}
+{"id":"63fcec81-c563-429c-a2c5-79f2ae331ff2","stage":"production","startedAt":"2026-12-01T19:36:38.026Z","gitSha":"783260899d388f7c016779ca8f01d9f2437da003","region":"eu-central-1","stackName":"backend-fd972e-prod","status":"SUCCEEDED","finishedAt":"2026-12-01T19:47:52.065Z"}
